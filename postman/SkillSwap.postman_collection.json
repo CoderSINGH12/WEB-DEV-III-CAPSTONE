@@ -1,0 +1,418 @@
+{
+  "info": {
+    "name": "SkillSwap Full-Stack Capstone API",
+    "_postman_id": "8e1c8b11-94b3-4c22-8f61-skillswap2026",
+    "description": "Complete importable Postman collection for testing SkillSwap authentication, RBAC, marketplace, matching engine, exchange requests, sessions, chat, credits, reviews, and admin analytics.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "partnerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "partnerId", "value": "" },
+    { "key": "skillId", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "requestId", "value": "" },
+    { "key": "conversationId", "value": "" },
+    { "key": "sessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Security",
+      "item": [
+        {
+          "name": "Register Student A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('token', json.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Student A\",\n  \"username\": \"postman_a\",\n  \"email\": \"postmana@skillswap.dev\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Duplicate Registration (Expect 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Rejects duplicate email with 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Duplicate\",\n  \"username\": \"postman_dup\",\n  \"email\": \"postmana@skillswap.dev\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Valid User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"aarav@skillswap.dev\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Invalid Password (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Rejects wrong password with 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"aarav@skillswap.dev\",\n  \"password\": \"WrongPass!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Protected Route Without Token (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Blocks unauthenticated access with 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Regular User Accessing Admin Route (Expect 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Blocks non-admin with 403', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Profile & Skill Marketplace",
+      "item": [
+        {
+          "name": "Get Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const cats = pm.response.json().data.categories;",
+                  "if (cats.length) pm.collectionVariables.set('categoryId', cats[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "Update Profile Skills",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/users/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Full-stack JavaScript mentor eager to learn UI/UX Design.\",\n  \"skillsToTeach\": [{ \"name\": \"JavaScript\", \"level\": \"Advanced\" }],\n  \"skillsToLearn\": [{ \"name\": \"UI/UX Design\", \"level\": \"Beginner\" }],\n  \"preferredMode\": \"Online\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Skill Listing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('skillId', pm.response.json().data.skill._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Node.js REST APIs & Express Architecture\",\n  \"category\": \"{{categoryId}}\",\n  \"description\": \"Learn clean Express routing, JWT authentication, and MongoDB integration.\",\n  \"experienceLevel\": \"Advanced\",\n  \"teachingMode\": \"Online\",\n  \"desiredExchangeSkills\": [\"UI/UX Design\", \"Figma\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Skill Listing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/skills/{{skillId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Node.js & Express Production APIs\",\n  \"experienceLevel\": \"Expert\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Search & Filter Skills",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/skills?search=Figma&sort=newest&page=1&limit=10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Matching & Exchange Requests",
+      "item": [
+        {
+          "name": "Find Compatible Matches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const matches = pm.response.json().data.matches;",
+                  "if (matches.length) pm.collectionVariables.set('partnerId', matches[0].user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/matches"
+          }
+        },
+        {
+          "name": "Create Exchange Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('requestId', pm.response.json().data.request._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiverId\": \"{{partnerId}}\",\n  \"requestedSkillTitle\": \"UI/UX Design\",\n  \"offeredSkillTitle\": \"JavaScript\",\n  \"message\": \"Hi! Would love to trade JavaScript coaching for UI/UX Design lessons.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Accept Exchange Request (As Partner)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{partnerToken}}" }],
+            "url": "{{baseUrl}}/requests/{{requestId}}/accept"
+          }
+        },
+        {
+          "name": "Reject Exchange Request (As Partner)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{partnerToken}}" }],
+            "url": "{{baseUrl}}/requests/{{requestId}}/reject"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Sessions, Chat, Credits & Reviews",
+      "item": [
+        {
+          "name": "Book Learning Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRequestId\": \"{{requestId}}\",\n  \"teacherId\": \"{{partnerId}}\",\n  \"skillTitle\": \"Figma Wireframing & Design Systems\",\n  \"scheduledDate\": \"2026-12-05T14:00:00.000Z\",\n  \"durationMinutes\": 60,\n  \"mode\": \"Online\",\n  \"exchangeType\": \"Mutual\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send Chat Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{conversationId}}\",\n  \"content\": \"Looking forward to our session!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm Session Completion",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/sessions/{{sessionId}}/complete"
+          }
+        },
+        {
+          "name": "Get Credit Balance & History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/credits/history"
+          }
+        },
+        {
+          "name": "Create Session Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"rating\": 5,\n  \"comment\": \"Clear explanations and practical Figma exercises!\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin Operations",
+      "item": [
+        {
+          "name": "Login as Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin login 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@skillswap.dev\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Admin Analytics Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/analytics"
+          }
+        },
+        {
+          "name": "Get All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users"
+          }
+        },
+        {
+          "name": "Get All Reports (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/reports"
+          }
+        }
+      ]
+    }
+  ]
+}
