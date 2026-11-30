@@ -10,16 +10,24 @@ import {
   ShieldCheck,
   Star,
   BookOpen,
+  MapPin,
+  Theater,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Avatar, Badge } from '../components/UI';
+import { LEARNER_PERSONAS, DEMO_PERSONAS, ADMIN_PERSONA, DEMO_JOURNEYS } from '../data/demoPersonas';
+import DemoPersonaSwitcher from '../components/DemoPersonaSwitcher';
+
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 export const LandingPage = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [data, setData] = useState(null);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showSwitcher, setShowSwitcher] = useState(false);
+  const [preFilterPersona, setPreFilterPersona] = useState(null);
 
   useEffect(() => {
     Promise.all([api.get('/stats/public'), api.get('/categories')])
@@ -36,7 +44,8 @@ export const LandingPage = () => {
   const testimonials = data?.seededTestimonials || [];
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)' }}>
+    <>
+      <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)' }}>
       {/* Top Navbar */}
       <header
         style={{
@@ -337,6 +346,183 @@ export const LandingPage = () => {
         </section>
       )}
 
+      {/* Meet Our Community Section */}
+      {IS_DEMO_MODE && (
+        <section style={{ padding: '72px 0', borderBottom: '1px solid var(--border-subtle)', background: 'linear-gradient(180deg,var(--bg-canvas) 0%,rgba(124,58,237,0.04) 100%)' }}>
+          <div className="container">
+            {/* Section Header */}
+            <div style={{ textAlign: 'center', marginBottom: 42 }}>
+              <div style={{ display: 'inline-flex', marginBottom: 14 }}>
+                <Badge variant="violet"><Theater size={13} /> Demo Community</Badge>
+              </div>
+              <h2 style={{ fontSize: 'clamp(1.6rem,3.5vw,2.2rem)', fontWeight: 800, letterSpacing: '-0.025em', marginBottom: 10 }}>
+                Meet Our SkillSwap Community
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: 580, margin: '0 auto 22px' }}>
+                Explore 13 real learners and their skill-exchange journeys. Each account is fully functional — log in to experience SkillSwap from their perspective.
+              </p>
+              <button
+                onClick={() => setShowSwitcher(true)}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px',
+                  background: 'var(--accent-violet)', color: '#fff', border: 'none',
+                  borderRadius: 10, fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer',
+                  transition: 'var(--transition)',
+                }}
+              >
+                <Theater size={16} /> Browse All 14 Personas <ArrowRight size={15} />
+              </button>
+            </div>
+
+            {/* Journey Pairs Banner */}
+            <div style={{ marginBottom: 36 }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: 14, color: 'var(--text-secondary)' }}>
+                🔄 5 Mutual Skill-Exchange Journeys
+              </h3>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                {DEMO_JOURNEYS.map((j) => {
+                  const pA = DEMO_PERSONAS.find((p) => p.email === j.personaA);
+                  const pB = DEMO_PERSONAS.find((p) => p.email === j.personaB);
+                  return (
+                    <button
+                      key={j.id}
+                      onClick={() => setShowSwitcher(true)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px',
+                        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
+                        borderRadius: 8, cursor: 'pointer', color: 'var(--text-primary)',
+                        fontSize: '0.8rem', fontWeight: 600, transition: 'var(--transition)',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent-violet)'}
+                      onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+                    >
+                      <span style={{ color: pA?.color }}>{pA?.fullName.split(' ')[0]}</span>
+                      <span style={{ color: 'var(--accent-violet)' }}>⇄</span>
+                      <span style={{ color: pB?.color }}>{pB?.fullName.split(' ')[0]}</span>
+                      <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {j.label.split('↔')[0].trim()}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Learner Cards Grid */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+              gap: 16,
+            }}>
+              {LEARNER_PERSONAS.map((persona) => (
+                <div
+                  key={persona.email}
+                  className="card"
+                  style={{
+                    padding: '18px',
+                    borderTop: `3px solid ${persona.color}`,
+                    display: 'flex', flexDirection: 'column', gap: 10,
+                    cursor: 'pointer', transition: 'var(--transition)',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = `0 8px 24px rgba(0,0,0,0.3)`; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = ''; }}
+                  onClick={() => setShowSwitcher(true)}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{
+                      width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
+                      background: persona.color + '33', border: `2px solid ${persona.color}`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontWeight: 700, fontSize: '0.9rem', color: persona.color,
+                    }}>
+                      {persona.fullName.split(' ').slice(0, 2).map((n) => n[0]).join('')}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{persona.fullName}</div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                        <MapPin size={10} />{persona.location}
+                      </div>
+                    </div>
+                    <span style={{
+                      fontSize: '0.65rem', fontWeight: 700, padding: '1px 5px', borderRadius: 4,
+                      background: persona.experienceLevel === 'Expert' ? 'var(--accent-violet-soft)' : persona.experienceLevel === 'Advanced' ? 'var(--accent-blue-soft)' : 'var(--success-soft)',
+                      color: persona.experienceLevel === 'Expert' ? 'var(--accent-violet)' : persona.experienceLevel === 'Advanced' ? 'var(--accent-blue)' : 'var(--success)',
+                    }}>{persona.experienceLevel}</span>
+                  </div>
+
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    {persona.bio}
+                  </p>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--accent-violet)', fontWeight: 700, minWidth: 42 }}>Teaches</span>
+                      {persona.skillsToTeach.slice(0, 2).map((s) => (
+                        <span key={s} style={{ padding: '2px 7px', borderRadius: 5, fontSize: '0.68rem', fontWeight: 600, background: 'var(--accent-violet-soft)', color: 'var(--accent-violet)', border: '1px solid rgba(124,58,237,0.25)' }}>{s}</span>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--accent-blue)', fontWeight: 700, minWidth: 42 }}>Learns</span>
+                      {persona.skillsToLearn.slice(0, 2).map((s) => (
+                        <span key={s} style={{ padding: '2px 7px', borderRadius: 5, fontSize: '0.68rem', fontWeight: 600, background: 'var(--accent-blue-soft)', color: 'var(--accent-blue)', border: '1px solid rgba(59,130,246,0.25)' }}>{s}</span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {persona.journeyPartner && (
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', background: 'var(--bg-elevated)', padding: '5px 8px', borderRadius: 6 }}>
+                      🔄 {persona.journeyLabel}
+                    </div>
+                  )}
+
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowSwitcher(true); }}
+                    style={{
+                      padding: '7px', background: 'var(--accent-violet-soft)', color: 'var(--accent-violet)',
+                      border: '1px solid rgba(124,58,237,0.3)', borderRadius: 7,
+                      fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                    }}
+                  >
+                    <Theater size={13} /> Try This Persona
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Admin Card */}
+            {ADMIN_PERSONA && (
+              <div style={{ marginTop: 24 }}>
+                <h3 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 12 }}>Platform Administration</h3>
+                <div
+                  className="card"
+                  style={{
+                    padding: '16px 20px', borderLeft: `4px solid ${ADMIN_PERSONA.color}`,
+                    display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', cursor: 'pointer',
+                  }}
+                  onClick={() => setShowSwitcher(true)}
+                >
+                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: ADMIN_PERSONA.color + '22', border: `2px solid ${ADMIN_PERSONA.color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: ADMIN_PERSONA.color }}>
+                    AD
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                      <span style={{ fontWeight: 700 }}>{ADMIN_PERSONA.fullName}</span>
+                      <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: 4, background: 'var(--danger-soft)', color: 'var(--danger)', fontWeight: 700, border: '1px solid rgba(239,68,68,0.3)' }}>ADMIN</span>
+                      <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: 4, background: 'var(--accent-violet-soft)', color: 'var(--accent-violet)', fontWeight: 700 }}>DEMO</span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{ADMIN_PERSONA.bio}</div>
+                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowSwitcher(true); }}
+                    style={{ padding: '7px 14px', background: 'var(--danger-soft)', color: 'var(--danger)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 7, fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}
+                  >
+                    <ShieldCheck size={13} style={{ display: 'inline', marginRight: 4 }} />Open Admin Console
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Footer */}
       <footer style={{ padding: '36px 0', color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
         <div
@@ -366,5 +552,8 @@ export const LandingPage = () => {
         </div>
       </footer>
     </div>
+
+    {showSwitcher && <DemoPersonaSwitcher onClose={() => setShowSwitcher(false)} />}
+    </>
   );
 };

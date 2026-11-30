@@ -20,10 +20,14 @@ import {
   LogOut,
   Menu,
   User,
+  Theater,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { Avatar } from '../components/UI';
+import DemoPersonaSwitcher from '../components/DemoPersonaSwitcher';
+
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const NavItem = ({ to, icon: Icon, label, badge, onClick }) => (
   <NavLink
@@ -49,6 +53,7 @@ export const AppLayout = () => {
   const { user, isAdmin, logout } = useAuth();
   const { unreadNotifications } = useSocket();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showPersonaSwitcher, setShowPersonaSwitcher] = useState(false);
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -70,6 +75,38 @@ export const AppLayout = () => {
             </div>
           </div>
         </Link>
+
+        {IS_DEMO_MODE && (
+          <button
+            onClick={() => setShowPersonaSwitcher(true)}
+            style={{
+              margin: '0 10px 4px',
+              padding: '7px 12px',
+              background: 'linear-gradient(135deg,rgba(124,58,237,0.22),rgba(59,130,246,0.14))',
+              border: '1px solid rgba(124,58,237,0.4)',
+              borderRadius: 8,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              color: 'var(--text-primary)',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              width: 'calc(100% - 20px)',
+              transition: 'var(--transition)',
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent-violet)'}
+            onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(124,58,237,0.4)'}
+            title="Open Demo Persona Switcher"
+          >
+            <Theater size={15} color="var(--accent-violet)" />
+            <span style={{ flex: 1, textAlign: 'left' }}>Switch Demo User</span>
+            <span style={{
+              fontSize: '0.65rem', fontWeight: 700, padding: '1px 5px',
+              background: 'var(--accent-violet)', color: '#fff', borderRadius: 4,
+            }}>DEMO</span>
+          </button>
+        )}
 
         <nav className="sidebar-nav">
           {!isAdmin && (
@@ -173,6 +210,22 @@ export const AppLayout = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {IS_DEMO_MODE && (
+              <button
+                onClick={() => setShowPersonaSwitcher(true)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 5,
+                  padding: '4px 10px', borderRadius: 6, cursor: 'pointer',
+                  background: 'var(--accent-violet-soft)',
+                  border: '1px solid rgba(124,58,237,0.4)',
+                  color: 'var(--accent-violet)', fontSize: '0.75rem', fontWeight: 700,
+                  transition: 'var(--transition)',
+                }}
+                title="Demo Persona Switcher"
+              >
+                <Theater size={13} />🎭 Demo Mode
+              </button>
+            )}
             {!isAdmin && (
               <Link to="/credits" className="badge badge-violet" style={{ padding: '5px 12px' }}>
                 <Coins size={14} />
@@ -213,6 +266,10 @@ export const AppLayout = () => {
           <Outlet />
         </main>
       </div>
+
+      {showPersonaSwitcher && (
+        <DemoPersonaSwitcher onClose={() => setShowPersonaSwitcher(false)} />
+      )}
     </div>
   );
 };
