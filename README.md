@@ -2,6 +2,8 @@
 
 SkillSwap is a full-stack **Peer-to-Peer Skill Exchange Marketplace** built for the **Web Development 3 University Capstone Project**. It connects students and lifelong learners so they can teach skills they already know in exchange for skills they want to learn—powered by an intelligent two-way matching engine, real-time Socket.IO messaging, conflict-aware session scheduling, an auditable skill-credit ledger, verified reviews, and a MongoDB aggregation-powered Admin Console.
 
+> **Demo Video Walkthrough:** [`web dev capstone video.mp4`](web%20dev%20capstone%20video.mp4) (`102 MB`, stored via Git LFS) — [Download / View Raw Video](https://github.com/CoderSINGH12/WEB-DEV-III-CAPSTONE/raw/main/web%20dev%20capstone%20video.mp4)
+
 ---
 
 ## A. Problem Statement
